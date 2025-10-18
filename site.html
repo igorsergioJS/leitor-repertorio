@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musicas Sacras</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Google Fonts - Cormorant Garamond for a baroque feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Estilos personalizados para a estética barroca */
+        body {
+            font-family: 'Cormorant Garamond', serif;
+            background-color: #f5f5dc; /* Bege */
+            color: #4a2c2a; /* Marrom escuro */
+        }
+        .baroque-bg {
+            background-color: #3d2b1f; /* Marrom escuro */
+        }
+        .baroque-card {
+            background-color: #fdf5e6; /* Old Lace - um bege mais claro */
+            border: 1px solid #c8a66b; /* Dourado envelhecido */
+        }
+        .baroque-title {
+            color: #8b4513; /* SaddleBrown */
+            border-bottom: 2px solid #c8a66b;
+        }
+        .baroque-button {
+            background-color: #8b4513;
+            color: #fdf5e6;
+            transition: all 0.3s ease;
+            border: 1px solid #c8a66b;
+        }
+        .baroque-button:hover {
+            background-color: #a0522d;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .baroque-button:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .cifra {
+            color: #ff8c00; /* Laranja escuro */
+            font-weight: bold;
+        }
+        pre, #musica-letra-editor {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Cormorant Garamond', serif;
+            line-height: 1.8;
+        }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+        .modal-content {
+            background-color: #fdf5e6;
+        }
+        .icon-repertorio {
+            cursor: pointer;
+            font-size: 1.5rem; /* Aumenta o tamanho do ícone */
+            transition: color 0.3s ease, transform 0.2s ease;
+        }
+        .icon-repertorio.in-repertorio {
+            color: #ffc107; /* Amarelo/Ouro para a estrela selecionada */
+            transform: scale(1.1);
+        }
+        .icon-repertorio:not(.in-repertorio) {
+            color: #a0a0a0; /* Cinza para a estrela não selecionada */
+        }
+        .icon-repertorio:hover {
+             color: #ffc107;
+        }
+
+        /* Estilos para impressão (PDF) */
+        @media print {
+            body > *:not(#print-area) {
+                display: none;
+            }
+            #print-area {
+                display: block;
+                position: static;
+                width: auto;
+                height: auto;
+                overflow: visible;
+                clip: auto;
+                white-space: normal;
+            }
+            .print-page {
+                page-break-after: always;
+                margin: 2cm;
+                font-size: 12pt;
+            }
+            .print-page:last-child {
+                page-break-after: auto;
+            }
+             .print-page h1, .print-page h2 {
+                font-size: 16pt;
+                font-weight: bold;
+                margin-bottom: 1rem;
+            }
+             .print-page h3 {
+                font-size: 14pt;
+                font-weight: bold;
+                margin-top: 1.5rem;
+                margin-bottom: 0.5rem;
+                border-bottom: 1px solid #ccc;
+                padding-bottom: 0.25rem;
+            }
+            .print-page pre {
+                line-height: 1.6;
+            }
+            .print-columns {
+                column-count: 2;
+                column-gap: 20px;
+            }
+            .cifra {
+                color: #ff8c00 !important; /* Força a cor na impressão */
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            #repertorio-list-print ul {
+                list-style-type: none;
+                padding-left: 0;
+                font-size: 14pt;
+                line-height: 1.8;
+            }
+            .print-page a {
+                text-decoration: none;
+                color: #4a2c2a !important;
+            }
+        }
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black bg-opacity-75 text-white p-4">
+        <div id="loading-spinner" class="flex items-center">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+            <span class="ml-4 text-xl">Conectando...</span>
+        </div>
+        <div id="loading-error" class="hidden mt-4 text-center max-w-2xl">
+            <h3 class="text-xl font-bold text-red-400">Ocorreu um Erro na Conexão</h3>
+            <pre id="error-message" class="mt-2 text-sm text-left bg-gray-800 p-2 rounded-md whitespace-pre-wrap overflow-x-auto"></pre>
+            <p class="mt-4 text-xs text-gray-400">Verifique as instruções no guia de instalação, especialmente a seção "Solução de Problemas".</p>
+        </div>
+    </div>
+
+    <!-- Sidebar com Grupos de Músicas -->
+    <aside id="sidebar" class="w-full md:w-64 baroque-bg text-white p-4 space-y-4 transition-transform -translate-x-full md:translate-x-0 fixed md:relative z-20 h-full">
+        <h2 id="app-title" contenteditable="true" class="text-3xl font-bold text-center text-amber-300" style="text-shadow: 1px 1px 2px #000;">Musicas Sacras</h2>
+        <p class="text-center text-sm italic text-amber-100 mt-2">"Senhor, fazei de mim um instrumento de vossa Paz."</p>
+        <p class="text-center text-xs text-amber-200">- São Francisco de Assis -</p>
+        <div id="color-picker-container" class="hidden flex flex-col items-center">
+            <label for="title-color-picker" class="text-sm">Cor do Título:</label>
+            <input type="color" id="title-color-picker" value="#FFD700" class="w-24 h-8">
+        </div>
+        <hr class="border-amber-600">
+        <h3 class="text-xl text-amber-400 text-center">Missão</h3>
+        <div id="lista-grupos" class="space-y-2 overflow-y-auto max-h-[calc(100vh-200px)]">
+            <!-- Os grupos serão inseridos aqui via JS -->
+        </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+        <button id="menu-toggle" class="md:hidden baroque-button p-2 rounded-md mb-4">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div id="json-upload-banner" class="baroque-card p-4 rounded-lg shadow-md mb-6">
+            <h2 class="text-2xl font-bold baroque-title pb-2">Carregar repertório em JSON</h2>
+            <p id="json-upload-instruction" class="text-sm text-stone-600 mb-4">Envie um arquivo JSON com suas músicas para começar.</p>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <input type="file" id="json-file-input" accept="application/json" class="text-sm text-stone-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-amber-100 file:text-amber-800 hover:file:bg-amber-200">
+                <button id="btn-clear-dados" class="baroque-button py-2 px-4 rounded-lg" type="button">Limpar dados</button>
+                <button id="btn-exportar-json" class="baroque-button py-2 px-4 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:bg-slate-400" type="button" disabled>Salvar Alterações</button>
+            </div>
+        </div>
+        <div id="conteudo-principal">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <h1 id="grupo-titulo" class="text-4xl font-bold baroque-title pb-2">Selecione um grupo</h1>
+                <div class="flex items-center gap-4 w-full md:w-auto">
+                    <input type="search" id="busca-musica" placeholder="Buscar na lista..." class="w-full md:w-64 p-2 border border-amber-600 rounded bg-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <button id="btn-nova-musica" class="baroque-button py-2 px-4 rounded-lg flex items-center gap-2 disabled:opacity-50" disabled>
+                        <i class="fas fa-plus"></i> <span class="hidden sm:inline">Nova Música</span>
+                    </button>
+                </div>
+            </div>
+            <div id="unsaved-changes-banner" class="hidden baroque-card p-4 rounded-lg shadow-md mb-6 bg-yellow-100 border-yellow-400">
+                <p class="text-yellow-800 font-semibold">Você fez alterações no repertório. Clique em "Salvar Alterações" para exportar e não perder o que foi feito.</p>
+            </div>
+            <div id="lista-musicas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Músicas do grupo selecionado aqui -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Painel de Repertório -->
+    <aside class="w-full md:w-72 bg-stone-200 p-4 space-y-4 border-l-4 border-amber-600">
+        <h3 class="text-2xl font-bold baroque-title pb-2 text-center">Repertório</h3>
+        <div id="lista-repertorio" class="space-y-2 overflow-y-auto max-h-[calc(100vh-200px)]">
+            <p class="text-center text-stone-600">Nenhuma música selecionada.</p>
+        </div>
+        <button id="btn-sugerir-repertorio" class="w-full baroque-button bg-sky-700 hover:bg-sky-800 py-2 px-4 rounded-lg flex items-center justify-center gap-2 mt-4">
+             ✨ Sugerir Repertório
+        </button>
+        <button id="btn-gerar-pdf" class="w-full baroque-button py-2 px-4 rounded-lg flex items-center justify-center gap-2 mt-2 disabled:opacity-50" disabled>
+            <i class="fas fa-print"></i> Gerar PDF do Repertório
+        </button>
+        <h3 class="text-2xl font-bold baroque-title pb-2 text-center mt-8">Histórico de Edições</h3>
+        <div id="historico-edicoes" class="space-y-2 overflow-y-auto max-h-[calc(100vh-220px)]">
+            <p class="text-center text-stone-600">Nenhuma edição registrada.</p>
+        </div>
+    </aside>
+    
+    <!-- Modal de Visualização da Música -->
+    <div id="modal-musica" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+        <div class="modal-content w-11/12 md:w-3/4 lg:w-2/3 max-h-[90vh] rounded-lg shadow-2xl p-6 relative overflow-y-auto">
+            <button id="fechar-modal-musica-btn" class="absolute top-4 right-4 text-2xl text-stone-500 hover:text-stone-800">&times;</button>
+            <h2 id="modal-musica-titulo" class="text-3xl font-bold baroque-title mb-2"></h2>
+            <div id="modal-musica-tempos" class="flex flex-wrap gap-2 mb-4"></div>
+            <div class="flex items-center gap-4 mb-4 text-sm">
+                <span>Tom: <strong id="modal-musica-tom"></strong></span>
+                <button id="btn-transpor-menos" class="baroque-button px-3 py-1 rounded">-1 Semitom</button>
+                <button id="btn-transpor-mais" class="baroque-button px-3 py-1 rounded">+1 Semitom</button>
+                <a id="modal-musica-youtube" href="#" target="_blank" class="text-red-600 hover:text-red-800 text-2xl ml-auto"><i class="fab fa-youtube"></i></a>
+            </div>
+            <pre id="modal-musica-letra" class="text-lg"></pre>
+
+             <!-- Gemini Reflection Section -->
+            <div class="mt-6">
+                <button id="btn-gerar-reflexao" class="baroque-button bg-sky-700 hover:bg-sky-800 py-2 px-4 rounded-lg flex items-center justify-center gap-2">
+                    ✨ Gerar Reflexão Sobre a Música
+                </button>
+                <div id="reflexao-container" class="mt-4 hidden p-4 border-t-2 border-amber-600 baroque-card">
+                    <h3 class="text-xl font-bold baroque-title mb-2">Reflexão ✨</h3>
+                    <div id="reflexao-conteudo" class="text-base whitespace-pre-wrap"></div>
+                </div>
+            </div>
+
+            <div id="modal-musica-anexos" class="mt-6">
+                <h3 class="text-xl font-bold baroque-title mb-2">Anexos</h3>
+                <div id="anexos-display" class="flex flex-wrap gap-4 items-center"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Adicionar/Editar Música -->
+    <div id="modal-nova-musica" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+        <div class="modal-content w-11/12 md:w-2/3 lg:w-1/2 max-h-[90vh] rounded-lg shadow-2xl p-6 relative overflow-y-auto">
+             <button id="fechar-modal-form-btn" class="absolute top-4 right-4 text-2xl text-stone-500 hover:text-stone-800">&times;</button>
+             <h2 id="modal-form-titulo" class="text-3xl font-bold baroque-title mb-6">Adicionar Nova Música</h2>
+             <form id="form-nova-musica" class="space-y-4">
+                 <input type="hidden" id="musica-id">
+                 <div>
+                     <label for="musica-titulo" class="block text-lg">Título:</label>
+                     <input type="text" id="musica-titulo" required class="w-full p-2 border border-amber-600 rounded bg-stone-100">
+                 </div>
+                 <div>
+                     <label for="musica-tom" class="block text-lg">Tom:</label>
+                     <input type="text" id="musica-tom" required class="w-full p-2 border border-amber-600 rounded bg-stone-100">
+                 </div>
+                 <div>
+                     <label for="musica-grupo" class="block text-lg">Grupo:</label>
+                     <select id="musica-grupo" required class="w-full p-2 border border-amber-600 rounded bg-stone-100">
+                         <!-- Opções de grupo inseridas via JS -->
+                     </select>
+                 </div>
+                 <div>
+                    <label class="block text-lg">Letra com Cifras:</label>
+                    <div class="flex items-center gap-2 mb-2 p-2 border border-amber-500 rounded-t-md bg-stone-200">
+                        <button type="button" id="btn-bold" class="font-bold w-8 h-8 rounded hover:bg-stone-300" title="Negrito">B</button>
+                        <input type="color" id="input-color" title="Cor da fonte" class="w-8 h-8">
+                    </div>
+                    <div id="musica-letra-editor" contenteditable="true" class="w-full p-2 border border-amber-600 rounded-b-md bg-white min-h-[200px] focus:outline-none focus:ring-2 focus:ring-amber-500"></div>
+                 </div>
+                  <div>
+                    <label class="block text-lg">Tempos Litúrgicos:</label>
+                    <div id="tempos-liturgicos-checkboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
+                        <!-- Checkboxes serão preenchidos via JS -->
+                    </div>
+                </div>
+                 <div>
+                     <label for="musica-youtube" class="block text-lg">Link do YouTube (opcional):</label>
+                     <input type="url" id="musica-youtube" placeholder="https://www.youtube.com/watch?v=..." class="w-full p-2 border border-amber-600 rounded bg-stone-100">
+                 </div>
+                 <div>
+                    <label for="musica-anexos-input" class="block text-lg">Anexar Imagens, PDFs ou Vídeos:</label>
+                    <input type="file" id="musica-anexos-input" multiple accept="image/*,application/pdf,video/*" class="w-full text-sm text-stone-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-amber-100 file:text-amber-800 hover:file:bg-amber-200">
+                    <div id="anexos-preview" class="mt-2 flex flex-wrap gap-2"></div>
+                </div>
+                 <div class="flex justify-end gap-4">
+                     <button type="button" id="cancelar-form-btn" class="baroque-button bg-stone-400 hover:bg-stone-500 py-2 px-4 rounded">Cancelar</button>
+                     <button type="submit" class="baroque-button py-2 px-4 rounded">Salvar</button>
+                 </div>
+             </form>
+        </div>
+    </div>
+    
+    <!-- Modal para Sugestão de Repertório com IA -->
+    <div id="modal-sugestao-ia" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+        <div class="modal-content w-11/12 md:w-2/3 lg:w-1/2 max-h-[90vh] rounded-lg shadow-2xl p-6 relative overflow-y-auto">
+             <button id="fechar-modal-sugestao-ia-btn" class="absolute top-4 right-4 text-2xl text-stone-500 hover:text-stone-800">&times;</button>
+             <h2 class="text-3xl font-bold baroque-title mb-4">✨ Sugestão de Repertório com IA</h2>
+             <div id="form-sugestao-ia">
+                <label for="input-ocasiao-ia" class="block text-lg mb-2">Descreva a ocasião da Missa ou celebração:</label>
+                <textarea id="input-ocasiao-ia" rows="3" class="w-full p-2 border border-amber-600 rounded bg-stone-100" placeholder="Ex: Missa do 3º Domingo do Advento, Casamento de Maria e José, Celebração Penitencial..."></textarea>
+                <button id="btn-executar-sugestao-ia" class="w-full baroque-button py-2 px-4 rounded-lg flex items-center justify-center gap-2 mt-4">
+                    <i class="fas fa-cogs"></i> Gerar Sugestão
+                </button>
+             </div>
+             <div id="resultado-sugestao-ia" class="mt-4">
+                <!-- Resultados da IA aqui -->
+             </div>
+        </div>
+    </div>
+    
+    <!-- Área de Impressão Oculta -->
+    <div id="print-area" class="visually-hidden"></div>
+
+<script type="module">
+    // --- NOVO: CAPTURADOR GLOBAL DE ERROS ---
+    window.addEventListener('error', function(event) {
+        const loadingOverlay = document.getElementById('loading-overlay');
+        if (loadingOverlay && getComputedStyle(loadingOverlay).display !== 'none') {
+            const detailedMessage = `Mensagem: ${event.message}\nArquivo: ${event.filename.split('/').pop()}\nLinha: ${event.lineno}, Coluna: ${event.colno}`;
+            displayError("Ocorreu um erro geral que impediu o programa de iniciar. Verifique o detalhe abaixo, que geralmente é causado por um erro de sintaxe ao colar a configuração do Firebase.", { message: detailedMessage });
+        }
+    });
+
+    // Importações do Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- BANCO DE DADOS INICIAL (FALLBACK) ---
+    let db = {
+        musicas: {},
+        repertorio: [],
+        historico: []
+    };
+
+    const TEMPOS_LITURGICOS = {
+        'Advento': '#6a0dad', 'Natal': '#FFD700', 'Quaresma': '#800080', 'Tríduo Pascal': '#FF0000', 'Páscoa': '#FFFFFF', 'Pentecostes': '#FF0000', 'Tempo Comum': '#008000',
+    };
+    const ORDEM_DOS_GRUPOS = [ "Canto de Entrada", "Ato Penitencial", "Gloria", "Salmo", "Aclamacao ao Santo Evangelho", "Ofertório", "Santo", "Comunhão", "Ação de Graças", "Canto Final", "Orações", "Adoração", "Musicas Marianas", "Encontros / Aprofundamentos Religiosos", "Outros" ];
+    let estado = { grupoAtual: null, musicaAtualId: null, musicaAtualTom: null, anexosEdicao: [] };
+    let GRUPOS = Object.keys(db.musicas);
+    let eventosConfigurados = false;
+    let hasUnsavedChanges = false;
+
+    function obterGruposOrdenados() {
+        const gruposDoDb = Object.keys(db.musicas || {});
+        const ordenados = ORDEM_DOS_GRUPOS.filter(grupo => gruposDoDb.includes(grupo));
+        gruposDoDb.forEach(grupo => {
+            if (!ordenados.includes(grupo)) ordenados.push(grupo);
+        });
+        return ordenados;
+    }
+
+    function updateUnsavedChangesBanner() {
+        const banner = document.getElementById('unsaved-changes-banner');
+        if (hasUnsavedChanges) {
+            banner.classList.remove('hidden');
+        } else {
+            banner.classList.add('hidden');
+        }
+    }
+
+    function atualizarEstadoInterface() {
+    const possuiGrupos = GRUPOS.length > 0;
+    const possuiMusicas = possuiGrupos && GRUPOS.some(grupo => (db.musicas[grupo] || []).length > 0);
+    const possuiDadosParaExportar = possuiGrupos || (db.repertorio && db.repertorio.length > 0) || (db.historico && db.historico.length > 0);
+
+        const botaoNovaMusica = document.getElementById('btn-nova-musica');
+        if (botaoNovaMusica) botaoNovaMusica.disabled = !possuiGrupos;
+
+        const campoBusca = document.getElementById('busca-musica');
+        if (campoBusca) {
+            campoBusca.disabled = !possuiGrupos;
+            if (!possuiGrupos) campoBusca.value = '';
+        }
+
+        const botaoExportar = document.getElementById('btn-exportar-json');
+    if (botaoExportar) botaoExportar.disabled = !possuiDadosParaExportar;
+
+        const instrucaoUpload = document.getElementById('json-upload-instruction');
+        if (instrucaoUpload) {
+            instrucaoUpload.textContent = possuiGrupos
+                ? 'Repertório carregado. Você pode importar outro arquivo a qualquer momento.'
+                : 'Envie um arquivo JSON com suas músicas para começar.';
+        }
+
+        if (!possuiGrupos) {
+            const listaMusicas = document.getElementById('lista-musicas');
+            if (listaMusicas) {
+                listaMusicas.innerHTML = '<p class="col-span-full text-center text-stone-600">Carregue um arquivo JSON para visualizar as músicas.</p>';
+            }
+            const tituloGrupo = document.getElementById('grupo-titulo');
+            if (tituloGrupo) tituloGrupo.textContent = 'Carregue um repertório';
+        }
+    }
+
+    function formatarDataHora(isoString) {
+        if (!isoString) return '';
+        const data = new Date(isoString);
+        if (Number.isNaN(data.getTime())) return '';
+        return data.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function renderizarHistorico() {
+        const container = document.getElementById('historico-edicoes');
+        if (!container) return;
+
+        const historico = db.historico || [];
+        if (historico.length === 0) {
+            container.innerHTML = '<p class="text-center text-stone-600">Nenhuma edição registrada.</p>';
+            return;
+        }
+
+        container.innerHTML = '';
+        historico.slice(0, 20).forEach(registro => {
+            const item = document.createElement('div');
+            item.className = 'baroque-card p-3 rounded shadow-sm';
+            item.innerHTML = `
+                <div class="flex justify-between text-sm">
+                    <span class="font-semibold">${registro.acao}</span>
+                    <span class="text-stone-500">${formatarDataHora(registro.timestamp)}</span>
+                </div>
+                <p class="text-base font-bold text-stone-800">${registro.titulo || 'Título não informado'}</p>
+                ${registro.grupo ? `<p class="text-sm text-stone-600">Grupo: ${registro.grupo}</p>` : ''}
+                ${registro.detalhes ? `<p class="text-sm text-stone-600 mt-1">${registro.detalhes}</p>` : ''}
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    function gerarResumoAlteracoes(original, atualizada, grupoAntigo, grupoNovo) {
+        if (!original) return 'Registro atualizado.';
+        const alteracoes = [];
+        if (original.titulo !== atualizada.titulo) alteracoes.push('título');
+        if (original.tom !== atualizada.tom) alteracoes.push('tom');
+        if (original.youtube !== atualizada.youtube) alteracoes.push('YouTube');
+        if (original.letra !== atualizada.letra) alteracoes.push('letra');
+
+        const temposOrig = [...(original.temposLiturgicos || [])].sort().join(',');
+        const temposNovos = [...(atualizada.temposLiturgicos || [])].sort().join(',');
+        if (temposOrig !== temposNovos) alteracoes.push('tempos litúrgicos');
+
+        const anexosOrig = (original.anexos || []).length;
+        const anexosNovos = (atualizada.anexos || []).length;
+        if (anexosOrig !== anexosNovos) alteracoes.push('anexos');
+
+        if (grupoAntigo !== grupoNovo) alteracoes.push(`grupo (${grupoAntigo} → ${grupoNovo})`);
+
+        return alteracoes.length > 0 ? `Alterações: ${alteracoes.join(', ')}.` : 'Registro atualizado sem alterações estruturais.';
+    }
+
+    function registrarHistorico({ acao, titulo, grupo, detalhes }) {
+        db.historico = db.historico || [];
+        const registro = {
+            id: Date.now(),
+            acao,
+            titulo,
+            grupo,
+            detalhes,
+            timestamp: new Date().toISOString(),
+        };
+        db.historico.unshift(registro);
+        if (db.historico.length > 200) {
+            db.historico = db.historico.slice(0, 200);
+        }
+        renderizarHistorico();
+    }
+
+    let firestoreDb, auth, userId, unsubscribe;
+    const appId = "musicas-sacras-app";
+    let connectionTimeout;
+
+    function displayError(message, error = null) {
+        console.error(message, error);
+        document.getElementById('loading-spinner').style.display = 'none';
+        const errorMessageElement = document.getElementById('error-message');
+        errorMessageElement.textContent = `${message}\n${error ? `\nDetalhe do Erro:\n${error.message || JSON.stringify(error)}` : ''}`;
+        document.getElementById('loading-error').classList.remove('hidden');
+    }
+
+    async function initializeFirebase() {
+        connectionTimeout = setTimeout(() => {
+            displayError("A conexão demorou muito. Verifique sua internet ou se há um firewall bloqueando o Firebase.");
+        }, 15000);
+
+        const firebaseConfig = {
+            // apiKey: "COLE-SUA-CHAVE-AQUI",
+            // authDomain: "SEU-PROJETO.firebaseapp.com",
+            // projectId: "SEU-PROJETO",
+            // storageBucket: "SEU-PROJETO.appspot.com",
+            // messagingSenderId: "SEU-SENDER-ID",
+            // appId: "SEU-APP-ID"
+        };
+
+        const useLocalData = !firebaseConfig || !firebaseConfig.apiKey;
+        if (useLocalData) {
+            console.warn("Configuração do Firebase não encontrada. Usando dados locais.");
+            clearTimeout(connectionTimeout);
+            document.getElementById('loading-overlay').style.display = 'none';
+            iniciarAppComDadosLocais();
+            return;
+        }
+
+        try {
+            console.log("Configuração do Firebase encontrada. Tentando inicializar...");
+            const firebaseApp = initializeApp(firebaseConfig);
+            firestoreDb = getFirestore(firebaseApp);
+            auth = getAuth(firebaseApp);
+            setLogLevel('debug');
+
+            const userCredential = await signInAnonymously(auth);
+            userId = userCredential.user.uid;
+            console.log("Login anônimo bem-sucedido:", userId);
+            clearTimeout(connectionTimeout);
+            loadDbFromFirestore();
+        } catch (error) {
+            clearTimeout(connectionTimeout);
+            displayError("Falha crítica ao inicializar ou autenticar com o Firebase. Verifique se sua `firebaseConfig` está correta e se o método de login Anônimo está ativado.", error);
+        }
+    }
+
+    function loadDbFromFirestore() {
+        if (unsubscribe) unsubscribe();
+        const docRef = doc(firestoreDb, "artifacts", appId, "users", userId);
+        unsubscribe = onSnapshot(docRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                try {
+                    db.musicas = data.musicas ? JSON.parse(data.musicas) : db.musicas;
+                    db.repertorio = data.repertorio || [];
+                    db.historico = Array.isArray(data.historico) ? data.historico : [];
+                } catch (e) {
+                    console.error("Erro ao analisar dados do Firestore. Usando dados locais.", e);
+                }
+            } else {
+                console.log("Nenhum documento encontrado. Salvando dados iniciais.");
+                saveDbToFirestore();
+            }
+            document.getElementById('loading-overlay').style.display = 'none';
+            hasUnsavedChanges = false;
+            updateUnsavedChangesBanner();
+            iniciarAppComDadosLocais();
+        }, (error) => {
+            displayError("Erro ao ler do Firestore. Verifique as regras de segurança do seu banco de dados.", error);
+        });
+    }
+
+    async function saveDbToFirestore() {
+        if (!firestoreDb || !userId) return;
+        try {
+            await setDoc(doc(firestoreDb, "artifacts", appId, "users", userId), {
+                musicas: JSON.stringify(db.musicas),
+                repertorio: db.repertorio,
+                historico: db.historico
+            });
+        } catch (error) {
+            console.error("Erro ao salvar no Firestore:", error);
+        }
+    }
+    
+    function iniciarAppComDadosLocais() {
+        db.musicas = db.musicas || {};
+        db.repertorio = db.repertorio || [];
+        db.historico = db.historico || [];
+
+        GRUPOS = obterGruposOrdenados();
+
+        popularTemposLiturgicosCheckboxes();
+        renderizarGrupos();
+        renderizarRepertorio();
+        renderizarHistorico();
+        if (!eventosConfigurados) configurarEventListeners();
+
+        if (GRUPOS.length > 0) {
+            const grupoParaSelecionar = estado.grupoAtual && GRUPOS.includes(estado.grupoAtual) ? estado.grupoAtual : GRUPOS[0];
+            selecionarGrupo(grupoParaSelecionar);
+        } else {
+            selecionarGrupo(null);
+        }
+
+        atualizarEstadoInterface();
+        hasUnsavedChanges = false;
+        updateUnsavedChangesBanner();
+    }
+    
+    function configurarEventListeners() {
+        if (eventosConfigurados) return;
+        eventosConfigurados = true;
+
+        document.getElementById('form-nova-musica').addEventListener('submit', (e) => salvarMusica(e));
+        document.getElementById('menu-toggle').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+        });
+        document.getElementById('musica-anexos-input').addEventListener('change', handleFileUpload);
+        document.getElementById('btn-nova-musica').addEventListener('click', () => abrirModalNovaMusica());
+        document.getElementById('btn-gerar-pdf').addEventListener('click', gerarPDF);
+        
+        document.getElementById('fechar-modal-musica-btn').addEventListener('click', fecharModalMusica);
+        document.getElementById('fechar-modal-form-btn').addEventListener('click', fecharModalNovaMusica);
+        document.getElementById('cancelar-form-btn').addEventListener('click', fecharModalNovaMusica);
+
+        document.getElementById('btn-bold').addEventListener('click', () => formatDoc('bold'));
+        document.getElementById('input-color').addEventListener('input', (e) => formatDoc('foreColor', e.target.value));
+
+        document.getElementById('btn-transpor-menos').addEventListener('click', () => transporMusica(-1));
+        document.getElementById('btn-transpor-mais').addEventListener('click', () => transporMusica(1));
+
+        document.getElementById('anexos-preview').addEventListener('click', function(event) {
+            const removerBtn = event.target.closest('.remover-anexo-btn');
+            if (removerBtn) {
+                const index = removerBtn.dataset.index;
+                removerAnexo(parseInt(index));
+            }
+        });
+
+        const appTitle = document.getElementById('app-title');
+        const colorPickerContainer = document.getElementById('color-picker-container');
+        const titleColorPicker = document.getElementById('title-color-picker');
+
+        appTitle.addEventListener('click', () => colorPickerContainer.classList.toggle('hidden'));
+        titleColorPicker.addEventListener('input', (e) => {
+            appTitle.style.color = e.target.value;
+            appTitle.style.textShadow = `1px 1px 2px ${e.target.value === '#ffffff' ? '#000' : 'transparent'}`;
+        });
+        
+        document.getElementById('busca-musica').addEventListener('input', filtrarMusicas);
+
+        document.getElementById('btn-sugerir-repertorio').addEventListener('click', abrirModalSugestaoIA);
+        document.getElementById('fechar-modal-sugestao-ia-btn').addEventListener('click', fecharModalSugestaoIA);
+        document.getElementById('btn-executar-sugestao-ia').addEventListener('click', gerarSugestaoRepertorio);
+
+        document.getElementById('btn-gerar-reflexao').addEventListener('click', () => {
+             const musica = encontrarMusicaPorId(estado.musicaAtualId);
+             if (musica) {
+                gerarReflexao(musica.titulo, musica.letra);
+             }
+        });
+
+          document.getElementById('json-file-input').addEventListener('change', importarJson);
+          document.getElementById('btn-clear-dados').addEventListener('click', () => limparDadosLocais());
+          document.getElementById('btn-exportar-json').addEventListener('click', exportarJson);
+    }
+    
+    function popularTemposLiturgicosCheckboxes() {
+        const container = document.getElementById('tempos-liturgicos-checkboxes');
+        container.innerHTML = '';
+        for (const [tempo, cor] of Object.entries(TEMPOS_LITURGICOS)) {
+            const borderClass = cor === '#FFFFFF' ? 'border border-gray-400' : '';
+            container.innerHTML += `
+                <label class="flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" name="temposLiturgicos" value="${tempo}" class="form-checkbox h-5 w-5 rounded text-amber-600 focus:ring-amber-500">
+                    <span class="flex items-center">
+                        <span class="w-4 h-4 rounded-full mr-2 ${borderClass}" style="background-color: ${cor};"></span>
+                        <span>${tempo}</span>
+                    </span>
+                </label>
+            `;
+        }
+    }
+
+    function formatDoc(command, value = null) {
+        document.execCommand(command, false, value);
+        const editor = document.getElementById('musica-letra-editor');
+        editor.focus();
+    }
+
+    function renderizarGrupos() {
+        const container = document.getElementById('lista-grupos');
+        const selectGrupo = document.getElementById('musica-grupo');
+        container.innerHTML = '';
+        selectGrupo.innerHTML = '';
+
+        if (GRUPOS.length === 0) {
+            container.innerHTML = '<p class="text-center text-amber-100 text-sm">Carregue um JSON para listar os grupos.</p>';
+            selectGrupo.innerHTML = '<option value="" disabled selected>Carregue um JSON para continuar</option>';
+            return;
+        }
+
+        GRUPOS.forEach(grupo => {
+            const link = document.createElement('a');
+            link.href = '#';
+            link.textContent = grupo;
+            link.className = 'block py-2 px-3 rounded hover:bg-amber-800 transition-colors';
+            if (estado.grupoAtual === grupo) {
+                link.classList.add('bg-amber-800');
+            }
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                selecionarGrupo(grupo);
+                if (window.innerWidth < 768) { 
+                    document.getElementById('sidebar').classList.add('-translate-x-full');
+                }
+            });
+            container.appendChild(link);
+
+            const option = document.createElement('option');
+            option.value = grupo;
+            option.textContent = grupo;
+            if (estado.grupoAtual === grupo) option.selected = true;
+            selectGrupo.appendChild(option);
+        });
+    }
+
+    function selecionarGrupo(nomeGrupo) {
+        estado.grupoAtual = nomeGrupo;
+        renderizarGrupos();
+        const tituloElemento = document.getElementById('grupo-titulo');
+        if (!nomeGrupo) {
+            if (tituloElemento) tituloElemento.textContent = 'Carregue um repertório';
+            renderizarMusicasDoGrupo(null);
+            atualizarEstadoInterface();
+            return;
+        }
+
+        if (tituloElemento) tituloElemento.textContent = nomeGrupo;
+        const campoBusca = document.getElementById('busca-musica');
+        if (campoBusca) campoBusca.value = '';
+        renderizarMusicasDoGrupo(nomeGrupo);
+        atualizarEstadoInterface();
+    }
+
+    function filtrarMusicas() {
+        const termo = document.getElementById('busca-musica').value.toLowerCase();
+        if (!estado.grupoAtual) return;
+        const todasAsMusicasDoGrupo = db.musicas[estado.grupoAtual] || [];
+        if (termo.trim() === '') {
+            renderizarMusicasDoGrupo(estado.grupoAtual, todasAsMusicasDoGrupo);
+            return;
+        }
+        const musicasFiltradas = todasAsMusicasDoGrupo.filter(musica =>
+            musica.titulo.toLowerCase().includes(termo)
+        );
+        renderizarMusicasDoGrupo(estado.grupoAtual, musicasFiltradas);
+    }
+
+    function renderizarMusicasDoGrupo(nomeGrupo, musicasParaRenderizar = null) {
+        const container = document.getElementById('lista-musicas');
+        if (!container) return;
+
+        if (!nomeGrupo || !db.musicas || !db.musicas[nomeGrupo]) {
+            container.innerHTML = '<p class="col-span-full text-center text-stone-600">Carregue um arquivo JSON para visualizar as músicas.</p>';
+            return;
+        }
+
+        container.innerHTML = '';
+        const musicasDoGrupo = musicasParaRenderizar !== null ? musicasParaRenderizar : (db.musicas[nomeGrupo] || []);
+        if (musicasDoGrupo.length === 0) {
+            container.innerHTML = `<p class="col-span-full text-center text-stone-600">Nenhuma música neste grupo.</p>`;
+            return;
+        }
+        musicasDoGrupo.sort((a, b) => a.titulo.localeCompare(b.titulo));
+        musicasDoGrupo.forEach(musica => {
+            const noRepertorio = db.repertorio.includes(musica.id);
+            const card = document.createElement('div');
+            card.className = 'baroque-card p-4 rounded-lg shadow-md flex flex-col justify-between';
+            let temposHtml = '<div class="flex gap-1 mt-2">';
+            if (musica.temposLiturgicos && musica.temposLiturgicos.length > 0) {
+                musica.temposLiturgicos.forEach(tempo => {
+                    const cor = TEMPOS_LITURGICOS[tempo];
+                    const borderClass = cor === '#FFFFFF' ? 'border border-gray-400' : '';
+                    temposHtml += `<span class="w-3 h-3 rounded-full ${borderClass}" style="background-color: ${cor};" title="${tempo}"></span>`;
+                });
+            }
+            temposHtml += '</div>';
+            card.innerHTML = `
+                <div>
+                     <div class="flex justify-between items-start">
+                        <h4 class="text-xl font-bold text-stone-800 pr-2">${musica.titulo}</h4>
+                        ${musica.youtube ? `<a href="${musica.youtube}" target="_blank" class="text-red-600 hover:text-red-800 text-2xl flex-shrink-0" title="Assistir no YouTube"><i class="fab fa-youtube"></i></a>` : ''}
+                    </div>
+                    <p class="text-sm text-stone-600">Tom: ${musica.tom}</p>
+                    ${temposHtml}
+                </div>
+                <div class="flex justify-between items-center mt-4">
+                    <button class="btn-ver-musica baroque-button text-sm py-1 px-3 rounded">Ver Música</button>
+                    <div class="flex items-center gap-3">
+                         <i title="${noRepertorio ? 'Remover do Repertório' : 'Adicionar ao Repertório'}" class="btn-toggle-repertorio fas fa-star icon-repertorio ${noRepertorio ? 'in-repertorio' : ''}"></i>
+                         <button class="btn-editar-musica text-xl text-sky-600 hover:text-sky-800" title="Editar Música"><i class="fas fa-edit"></i></button>
+                        <button class="btn-excluir-musica text-xl text-red-400 hover:text-red-600" title="Excluir Música"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `;
+            card.querySelector('.btn-ver-musica').addEventListener('click', () => verMusica(musica.id, nomeGrupo));
+            card.querySelector('.btn-toggle-repertorio').addEventListener('click', () => toggleRepertorio(musica.id));
+            card.querySelector('.btn-editar-musica').addEventListener('click', () => abrirModalNovaMusica(musica.id, nomeGrupo));
+            card.querySelector('.btn-excluir-musica').addEventListener('click', () => excluirMusica(musica.id, nomeGrupo));
+            container.appendChild(card);
+        });
+    }
+
+    function encontrarMusicaPorId(id) {
+        for (const grupo in db.musicas) {
+            const musica = db.musicas[grupo].find(m => m.id === id);
+            if (musica) return musica;
+        }
+        return null;
+    }
+
+    function verMusica(id, grupo) {
+        const musica = db.musicas[grupo].find(m => m.id === id);
+        if (!musica) return;
+        estado.musicaAtualId = id;
+        estado.musicaAtualTom = musica.tom;
+
+        document.getElementById('modal-musica-titulo').textContent = musica.titulo;
+        document.getElementById('modal-musica-tom').textContent = musica.tom;
+        document.getElementById('modal-musica-letra').innerHTML = musica.letra;
+
+        const temposContainer = document.getElementById('modal-musica-tempos');
+        temposContainer.innerHTML = '';
+        if (musica.temposLiturgicos && musica.temposLiturgicos.length > 0) {
+             musica.temposLiturgicos.forEach(tempo => {
+                const cor = TEMPOS_LITURGICOS[tempo];
+                const borderClass = cor === '#FFFFFF' ? 'border border-gray-400' : '';
+                const tag = document.createElement('span');
+                tag.className = `px-2 py-1 text-xs rounded-full flex items-center`;
+                tag.innerHTML = `<span class="w-3 h-3 rounded-full mr-2 ${borderClass}" style="background-color: ${cor};"></span> ${tempo}`;
+                temposContainer.appendChild(tag);
+            });
+        }
+        
+        const youtubeLink = document.getElementById('modal-musica-youtube');
+        if (musica.youtube) {
+            youtubeLink.href = musica.youtube;
+            youtubeLink.style.display = 'inline-block';
+        } else {
+            youtubeLink.style.display = 'none';
+        }
+
+        document.getElementById('reflexao-container').classList.add('hidden');
+        document.getElementById('reflexao-conteudo').innerHTML = '';
+
+        document.getElementById('modal-musica').classList.remove('hidden');
+        document.getElementById('modal-musica').classList.add('flex');
+    }
+
+    function fecharModalMusica() {
+        document.getElementById('modal-musica').classList.add('hidden');
+        document.getElementById('modal-musica').classList.remove('flex');
+    }
+
+    function abrirModalNovaMusica(id = null, grupo = null) {
+        const form = document.getElementById('form-nova-musica');
+        form.reset();
+        document.getElementById('musica-letra-editor').innerHTML = '';
+        document.getElementById('anexos-preview').innerHTML = '';
+        estado.anexosEdicao = [];
+        document.getElementById('musica-id').value = '';
+
+        if (id && grupo) { // Modo de edição
+            document.getElementById('modal-form-titulo').textContent = 'Editar Música';
+            const musica = db.musicas[grupo].find(m => m.id === id);
+            if(musica) {
+                document.getElementById('musica-id').value = musica.id;
+                document.getElementById('musica-titulo').value = musica.titulo;
+                document.getElementById('musica-tom').value = musica.tom;
+                document.getElementById('musica-grupo').value = grupo;
+                document.getElementById('musica-letra-editor').innerHTML = musica.letra;
+                document.getElementById('musica-youtube').value = musica.youtube || '';
+                
+                document.querySelectorAll('input[name="temposLiturgicos"]').forEach(checkbox => {
+                    checkbox.checked = musica.temposLiturgicos && musica.temposLiturgicos.includes(checkbox.value);
+                });
+                
+                estado.anexosEdicao = musica.anexos || [];
+                renderAnexosPreview();
+            }
+        } else { // Modo de adição
+            document.getElementById('modal-form-titulo').textContent = 'Adicionar Nova Música';
+            document.getElementById('musica-grupo').value = estado.grupoAtual || GRUPOS[0];
+        }
+        
+        document.getElementById('modal-nova-musica').classList.remove('hidden');
+        document.getElementById('modal-nova-musica').classList.add('flex');
+    }
+
+    function fecharModalNovaMusica() {
+        document.getElementById('modal-nova-musica').classList.add('hidden');
+        document.getElementById('modal-nova-musica').classList.remove('flex');
+    }
+
+    async function salvarMusica(event) {
+        event.preventDefault();
+        const id = document.getElementById('musica-id').value;
+        const titulo = document.getElementById('musica-titulo').value;
+        const tom = document.getElementById('musica-tom').value;
+        const novoGrupo = document.getElementById('musica-grupo').value;
+        const letra = document.getElementById('musica-letra-editor').innerHTML;
+        const youtube = document.getElementById('musica-youtube').value;
+        const temposSelecionados = Array.from(document.querySelectorAll('input[name="temposLiturgicos"]:checked')).map(cb => cb.value);
+
+        const musicaData = {
+            titulo,
+            tom,
+            letra,
+            youtube,
+            temposLiturgicos: temposSelecionados,
+            anexos: estado.anexosEdicao
+        };
+
+        let acaoHistorico = 'Criação';
+        let detalhesHistorico = `Adicionada ao grupo ${novoGrupo}.`;
+        let tituloHistorico = musicaData.titulo;
+        let grupoHistorico = novoGrupo;
+
+        if (id) { // Editando
+            const idNum = parseInt(id, 10);
+            let grupoAntigo = null;
+            let musicaIndex = -1;
+            let musicaOriginal = null;
+
+            for(const grupo in db.musicas) {
+                const index = db.musicas[grupo].findIndex(m => m.id === idNum);
+                if(index !== -1) {
+                    grupoAntigo = grupo;
+                    musicaIndex = index;
+                    musicaOriginal = JSON.parse(JSON.stringify(db.musicas[grupo][index]));
+                    break;
+                }
+            }
+
+            if (grupoAntigo === null || musicaIndex === -1) {
+                alert('Não foi possível localizar a música para edição.');
+                return;
+            }
+
+            if(grupoAntigo !== novoGrupo) {
+                db.musicas[grupoAntigo].splice(musicaIndex, 1);
+                if (!db.musicas[novoGrupo]) db.musicas[novoGrupo] = [];
+                db.musicas[novoGrupo].push({ ...musicaData, id: idNum });
+            } else {
+                db.musicas[grupoAntigo][musicaIndex] = { ...musicaData, id: idNum };
+            }
+
+            acaoHistorico = 'Edição';
+            detalhesHistorico = gerarResumoAlteracoes(musicaOriginal, { ...musicaData }, grupoAntigo, novoGrupo);
+            grupoHistorico = novoGrupo;
+        } else { // Criando
+            const novoId = Date.now();
+            if (!db.musicas[novoGrupo]) {
+                db.musicas[novoGrupo] = [];
+            }
+            db.musicas[novoGrupo].push({ ...musicaData, id: novoId });
+            grupoHistorico = novoGrupo;
+        }
+
+        GRUPOS = obterGruposOrdenados();
+        renderizarGrupos();
+        registrarHistorico({ acao: acaoHistorico, titulo: tituloHistorico, grupo: grupoHistorico, detalhes: detalhesHistorico });
+
+        await saveDbToFirestore();
+        hasUnsavedChanges = true;
+        updateUnsavedChangesBanner();
+        fecharModalNovaMusica();
+        selecionarGrupo(novoGrupo);
+    }
+    
+    async function excluirMusica(id, grupo) {
+        const musica = db.musicas[grupo]?.find(m => m.id === id);
+        if (!musica) {
+            alert('Música não encontrada para exclusão.');
+            return;
+        }
+
+        if (!confirm(`Tem certeza que deseja excluir a música "${musica.titulo}"?`)) return;
+
+        db.musicas[grupo] = db.musicas[grupo].filter(m => m.id !== id);
+        db.repertorio = db.repertorio.filter(repertorioId => repertorioId !== id);
+
+        registrarHistorico({
+            acao: 'Exclusão',
+            titulo: musica.titulo,
+            grupo,
+            detalhes: `Removida do grupo ${grupo}.`
+        });
+
+        GRUPOS = obterGruposOrdenados();
+        renderizarGrupos();
+
+        await saveDbToFirestore();
+        hasUnsavedChanges = true;
+        updateUnsavedChangesBanner();
+        renderizarRepertorio();
+        renderizarMusicasDoGrupo(grupo);
+        atualizarEstadoInterface();
+    }
+
+    async function toggleRepertorio(id) {
+        const index = db.repertorio.indexOf(id);
+        if (index > -1) {
+            db.repertorio.splice(index, 1);
+        } else {
+            db.repertorio.push(id);
+        }
+        await saveDbToFirestore();
+        hasUnsavedChanges = true;
+        updateUnsavedChangesBanner();
+        renderizarRepertorio();
+        if(estado.grupoAtual) renderizarMusicasDoGrupo(estado.grupoAtual);
+    }
+
+    function renderizarRepertorio() {
+        const container = document.getElementById('lista-repertorio');
+        container.innerHTML = '';
+        if (db.repertorio.length === 0) {
+            container.innerHTML = `<p class="text-center text-stone-600">Nenhuma música selecionada.</p>`;
+            document.getElementById('btn-gerar-pdf').disabled = true;
+            return;
+        }
+
+        document.getElementById('btn-gerar-pdf').disabled = false;
+        
+        const musicasRepertorio = db.repertorio.map(id => {
+            for (const grupo in db.musicas) {
+                const musica = db.musicas[grupo].find(m => m.id === id);
+                if(musica) return { ...musica, grupo };
+            }
+            return null;
+        }).filter(m => m !== null);
+        
+        musicasRepertorio.sort((a, b) => {
+            const indexA = ORDEM_DOS_GRUPOS.indexOf(a.grupo);
+            const indexB = ORDEM_DOS_GRUPOS.indexOf(b.grupo);
+            return indexA - indexB;
+        });
+
+        musicasRepertorio.forEach(musica => {
+            const item = document.createElement('div');
+            item.className = 'baroque-card p-2 rounded flex justify-between items-center';
+            item.innerHTML = `
+                <span class="truncate pr-2">${musica.titulo}</span>
+                <button class="btn-remover-repertorio text-red-400 hover:text-red-600" title="Remover do repertório">&times;</button>
+            `;
+            item.querySelector('.btn-remover-repertorio').addEventListener('click', () => toggleRepertorio(musica.id));
+            container.appendChild(item);
+        });
+    }
+    
+    function gerarPDF() {
+        const printArea = document.getElementById('print-area');
+        printArea.innerHTML = '';
+
+        const musicasRepertorio = db.repertorio.map(id => {
+            for (const grupo in db.musicas) {
+                const musica = db.musicas[grupo].find(m => m.id === id);
+                if (musica) return { ...musica, grupo };
+            }
+            return null;
+        }).filter(m => m !== null);
+
+        musicasRepertorio.sort((a, b) => {
+            const indexA = ORDEM_DOS_GRUPOS.indexOf(a.grupo);
+            const indexB = ORDEM_DOS_GRUPOS.indexOf(b.grupo);
+            return indexA - indexB;
+        });
+        
+        const fragment = document.createDocumentFragment();
+
+        // Título
+        let titlePage = document.createElement('div');
+        titlePage.className = 'print-page';
+        titlePage.innerHTML = `<h1 style="text-align: center; margin-top: 20%; font-size: 24pt;">Repertório Musical</h1><h2 style="text-align: center; font-size: 18pt;">${document.getElementById('app-title').textContent}</h2>`;
+        fragment.appendChild(titlePage);
+
+        // Índice com links
+        let indexPage = document.createElement('div');
+        indexPage.className = 'print-page';
+        let indexUL = '<ul>';
+        musicasRepertorio.forEach((musica, index) => {
+            indexUL += `<li><a href="#musica-print-${musica.id}">${index + 1}. ${musica.titulo} (${musica.grupo})</a></li>`;
+        });
+        indexUL += '</ul>';
+        indexPage.innerHTML = `<h2>Índice</h2><div id="repertorio-list-print" class="print-columns">${indexUL}</div>`;
+        fragment.appendChild(indexPage);
+
+        // Páginas das músicas com IDs
+        musicasRepertorio.forEach((musica, index) => {
+            let songPage = document.createElement('div');
+            songPage.className = 'print-page';
+            songPage.id = `musica-print-${musica.id}`; // ID para o link do índice
+            songPage.innerHTML = `
+                <h2>${index + 1}. ${musica.titulo}</h2>
+                <h3>Tom: ${musica.tom} | Grupo: ${musica.grupo}</h3>
+                <pre>${musica.letra.replace(/<span class="cifra">/g, '<strong>').replace(/<\/span>/g, '</strong>')}</pre>
+            `;
+            fragment.appendChild(songPage);
+        });
+
+        printArea.appendChild(fragment);
+        window.print();
+    }
+
+    function obterDadosParaExportacao() {
+        return {
+            musicas: db.musicas || {},
+            repertorio: db.repertorio || [],
+            historico: db.historico || [],
+        };
+    }
+
+    function exportarJson() {
+        const dadosParaExportar = obterDadosParaExportacao();
+        const possuiInformacoes = Object.keys(dadosParaExportar.musicas || {}).length > 0
+            || (dadosParaExportar.repertorio || []).length > 0
+            || (dadosParaExportar.historico || []).length > 0;
+
+        if (!possuiInformacoes) {
+            alert('Nenhum dado disponível para exportar.');
+            return;
+        }
+
+        const dados = JSON.stringify(dadosParaExportar, null, 2);
+        const blob = new Blob([dados], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const dataAtual = new Date().toISOString().split('T')[0];
+        link.href = url;
+        link.download = `repertorio-${dataAtual}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        hasUnsavedChanges = false;
+        updateUnsavedChangesBanner();
+    }
+
+    async function limparDadosLocais() {
+        if (!confirm('Tem certeza de que deseja limpar todos os dados carregados?')) return;
+
+        db = { musicas: {}, repertorio: [], historico: [] };
+        GRUPOS = [];
+        estado = { grupoAtual: null, musicaAtualId: null, musicaAtualTom: null, anexosEdicao: [] };
+
+        renderizarGrupos();
+        renderizarRepertorio();
+        renderizarHistorico();
+        selecionarGrupo(null);
+        atualizarEstadoInterface();
+
+        const uploadInput = document.getElementById('json-file-input');
+        if (uploadInput) uploadInput.value = '';
+
+        await saveDbToFirestore();
+        hasUnsavedChanges = false;
+        updateUnsavedChangesBanner();
+    }
+
+    function importarJson(event) {
+        const arquivo = event.target.files ? event.target.files[0] : null;
+        if (!arquivo) return;
+
+        const reader = new FileReader();
+        reader.onload = async (loadEvent) => {
+            try {
+                const conteudo = loadEvent.target.result;
+                const dadosImportados = JSON.parse(conteudo);
+
+                if (!dadosImportados || typeof dadosImportados !== 'object') {
+                    throw new Error('Conteúdo vazio ou inválido.');
+                }
+
+                const musicasImportadas = typeof dadosImportados.musicas === 'object' ? dadosImportados.musicas : {};
+                const repertorioImportado = Array.isArray(dadosImportados.repertorio) ? dadosImportados.repertorio : [];
+                const historicoImportado = Array.isArray(dadosImportados.historico) ? dadosImportados.historico : [];
+
+                db.musicas = musicasImportadas;
+                db.repertorio = repertorioImportado;
+                db.historico = historicoImportado;
+
+                estado = { grupoAtual: null, musicaAtualId: null, musicaAtualTom: null, anexosEdicao: [] };
+                GRUPOS = obterGruposOrdenados();
+                renderizarGrupos();
+                renderizarRepertorio();
+                renderizarHistorico();
+
+                if (GRUPOS.length > 0) {
+                    selecionarGrupo(GRUPOS.includes(estado.grupoAtual) ? estado.grupoAtual : GRUPOS[0]);
+                } else {
+                    selecionarGrupo(null);
+                }
+
+                atualizarEstadoInterface();
+
+                const uploadInput = document.getElementById('json-file-input');
+                if (uploadInput) uploadInput.value = '';
+
+                await saveDbToFirestore();
+                hasUnsavedChanges = false;
+                updateUnsavedChangesBanner();
+            } catch (error) {
+                console.error('Erro ao importar JSON:', error);
+                alert(`Não foi possível importar o arquivo JSON: ${error.message}`);
+            }
+        };
+
+        reader.onerror = () => {
+            console.error('Erro de leitura do arquivo JSON.');
+            alert('Ocorreu um erro ao ler o arquivo. Tente novamente.');
+        };
+
+        reader.readAsText(arquivo, 'utf-8');
+    }
+    
+    function handleFileUpload(event) { /* ... */ }
+    function renderAnexosPreview() { /* ... */ }
+    function removerAnexo(index) { /* ... */ }
+    
+    function transporMusica(semitons) {
+        const notesSharp = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const notesFlat = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+        const transposeChord = (chord) => {
+            return chord.split('/').map(part => {
+                const match = part.match(/^([A-G][#b]?)(.*)/);
+                if (!match) return part; 
+
+                const note = match[1];
+                const modifier = match[2];
+
+                let noteIndex = notesSharp.indexOf(note);
+                if (noteIndex === -1) {
+                    noteIndex = notesFlat.indexOf(note);
+                }
+                if (noteIndex === -1) return part; 
+
+                let newIndex = (noteIndex + semitons);
+                
+                while(newIndex < 0) newIndex += 12;
+                newIndex %= 12;
+
+                const newNote = notesSharp[newIndex];
+                return newNote + modifier;
+            }).join('/');
+        };
+
+        estado.musicaAtualTom = transposeChord(estado.musicaAtualTom);
+        document.getElementById('modal-musica-tom').textContent = estado.musicaAtualTom;
+
+        const letraContainer = document.getElementById('modal-musica-letra');
+        const cifras = letraContainer.querySelectorAll('.cifra');
+        cifras.forEach(cifraElement => {
+            const oldChord = cifraElement.textContent;
+            const newChord = transposeChord(oldChord);
+            cifraElement.textContent = newChord;
+        });
+    }
+    
+    async function gerarReflexao(titulo, letraHtml) {
+        const container = document.getElementById('reflexao-container');
+        const conteudo = document.getElementById('reflexao-conteudo');
+        container.classList.remove('hidden');
+        conteudo.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando reflexão...';
+
+        const letraLimpa = letraHtml.replace(/<[^>]*>/g, '').replace(/\[.*?\]/g, '');
+        const prompt = `Aja como um teólogo católico. Escreva uma breve reflexão teológica sobre a letra da música "${titulo}". A letra é: "${letraLimpa}". Conecte a letra com passagens bíblicas ou temas da fé católica, se possível. A resposta deve ser em um único parágrafo conciso.`;
+
+        try {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = { contents: [{ parts: [{ text: prompt }] }] };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const result = await response.json();
+            const text = result.candidates[0].content.parts[0].text;
+            conteudo.textContent = text;
+        } catch (error) {
+            console.error("Erro ao gerar reflexão:", error);
+            conteudo.textContent = "Não foi possível gerar a reflexão. Tente novamente mais tarde.";
+        }
+    }
+
+    function abrirModalSugestaoIA() {
+        document.getElementById('modal-sugestao-ia').classList.remove('hidden');
+        document.getElementById('modal-sugestao-ia').classList.add('flex');
+    }
+
+    function fecharModalSugestaoIA() {
+        document.getElementById('modal-sugestao-ia').classList.add('hidden');
+        document.getElementById('modal-sugestao-ia').classList.remove('flex');
+        document.getElementById('input-ocasiao-ia').value = '';
+        document.getElementById('resultado-sugestao-ia').innerHTML = '';
+    }
+
+    async function gerarSugestaoRepertorio() {
+        const ocasiao = document.getElementById('input-ocasiao-ia').value;
+        const resultadoContainer = document.getElementById('resultado-sugestao-ia');
+        if (!ocasiao) {
+            resultadoContainer.innerHTML = '<p class="text-red-500">Por favor, descreva a ocasião.</p>';
+            return;
+        }
+
+        if (GRUPOS.length === 0) {
+            resultadoContainer.innerHTML = '<p class="text-red-500">Carregue um repertório em JSON antes de solicitar sugestões.</p>';
+            return;
+        }
+
+        resultadoContainer.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analisando o repertório e gerando sugestões...';
+        
+        let todasAsMusicas = [];
+        for (const grupo in db.musicas) {
+            db.musicas[grupo].forEach(musica => {
+                const letraLimpa = musica.letra.replace(/<[^>]*>/g, '').substring(0, 100);
+                todasAsMusicas.push(`- Título: ${musica.titulo}, Grupo: ${grupo}, Tempos Litúrgicos: ${musica.temposLiturgicos.join(', ')}, Letra (início): ${letraLimpa}`);
+            });
+        }
+        
+        const dataAtual = new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        const prompt = `Você é um assistente especialista em liturgia e música sacra católica. Sua tarefa é sugerir um repertório para uma celebração. A celebração é: "${ocasiao}". A data de hoje é ${dataAtual}. Suas sugestões devem ser teologicamente embasadas, tomando como referência a Bíblia (com uma perspectiva Mariana quando apropriado), o Catecismo da Igreja Católica e documentos oficiais do Vaticano sobre música sacra (como o Musicam Sacram). Respeite estritamente o tempo do ano litúrgico e as datas comemorativas correspondentes. A lista de músicas disponíveis é:\n${todasAsMusicas.join('\n')}\n\nBaseado na ocasião e na lista, sugira uma música para cada um dos seguintes momentos: Canto de Entrada, Ato Penitencial, Gloria, Salmo, Aclamacao ao Santo Evangelho, Ofertório, Santo, Comunhão, Ação de Graças, Canto Final. Responda APENAS com uma lista JSON no formato: [{"grupo": "Nome do Grupo", "titulo": "Título da Música"}, ...]. Se não encontrar uma música adequada para um momento, omita-o da lista.`;
+
+        try {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = { contents: [{ parts: [{ text: prompt }] }] };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            const result = await response.json();
+            const text = result.candidates[0].content.parts[0].text;
+            
+            const jsonText = text.substring(text.indexOf('['), text.lastIndexOf(']') + 1);
+            const sugestoes = JSON.parse(jsonText);
+            renderizarResultadoSugestao(sugestoes);
+
+        } catch (error) {
+            console.error("Erro ao gerar sugestão:", error);
+            resultadoContainer.innerHTML = '<p class="text-red-500">Não foi possível gerar a sugestão. Verifique a formatação do retorno da IA ou tente novamente.</p>';
+        }
+    }
+
+    function renderizarResultadoSugestao(sugestoes) {
+        const container = document.getElementById('resultado-sugestao-ia');
+        container.innerHTML = '<h3 class="text-xl font-bold baroque-title mb-2">Sugestões Encontradas:</h3>';
+        
+        if (sugestoes.length === 0) {
+            container.innerHTML += '<p>Nenhuma sugestão encontrada para esta ocasião.</p>';
+            return;
+        }
+
+        const ul = document.createElement('ul');
+        ul.className = 'space-y-2';
+        
+        let idsParaAdicionar = [];
+
+        sugestoes.forEach(sugestao => {
+            const musica = encontrarMusicaPorTitulo(sugestao.titulo);
+            if (musica) {
+                idsParaAdicionar.push(musica.id);
+                const li = document.createElement('li');
+                li.className = 'p-2 baroque-card rounded';
+                li.innerHTML = `<strong>${sugestao.grupo}:</strong> ${sugestao.titulo}`;
+                ul.appendChild(li);
+            }
+        });
+        
+        container.appendChild(ul);
+
+        if (idsParaAdicionar.length > 0) {
+            const btnAdicionar = document.createElement('button');
+            btnAdicionar.textContent = 'Adicionar Todas ao Repertório';
+            btnAdicionar.className = 'w-full baroque-button py-2 px-4 rounded-lg flex items-center justify-center gap-2 mt-4';
+            btnAdicionar.onclick = () => adicionarSugestoesAoRepertorio(idsParaAdicionar);
+            container.appendChild(btnAdicionar);
+        }
+    }
+
+    function encontrarMusicaPorTitulo(titulo) {
+        for (const grupo in db.musicas) {
+            const musica = db.musicas[grupo].find(m => m.titulo.toLowerCase() === titulo.toLowerCase());
+            if (musica) return musica;
+        }
+        return null;
+    }
+
+    async function adicionarSugestoesAoRepertorio(ids) {
+        let adicionadas = 0;
+        ids.forEach(id => {
+            if (!db.repertorio.includes(id)) {
+                db.repertorio.push(id);
+                adicionadas++;
+            }
+        });
+        
+        await saveDbToFirestore();
+        hasUnsavedChanges = true;
+        updateUnsavedChangesBanner();
+        renderizarRepertorio();
+        if(estado.grupoAtual) renderizarMusicasDoGrupo(estado.grupoAtual);
+        fecharModalSugestaoIA();
+        alert(`${adicionadas} músicas foram adicionadas ao repertório!`);
+    }
+
+    try {
+        initializeFirebase();
+    } catch (e) {
+        displayError("Erro fatal ao tentar iniciar o aplicativo. Isso geralmente é causado por um erro de sintaxe (copiar/colar) no objeto 'firebaseConfig'.", e);
+    }
+
+</script>
+</body>
+</html>
+
+
