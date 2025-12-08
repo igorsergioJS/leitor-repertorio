@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Gerenciador de repertório para músicas sacras e liturgia.">
     <title>Musicas Sacras</title>
     
     <!-- Tailwind CSS -->
@@ -224,9 +225,6 @@
         <div id="lista-repertorio" class="space-y-2 overflow-y-auto max-h-[calc(100vh-200px)]">
             <p class="text-center text-stone-600">Nenhuma música selecionada.</p>
         </div>
-        <button id="btn-sugerir-repertorio" class="w-full baroque-button bg-sky-700 hover:bg-sky-800 py-2 px-4 rounded-lg flex items-center justify-center gap-2 mt-4">
-             ✨ Sugerir Repertório
-        </button>
         <button id="btn-gerar-pdf" class="w-full baroque-button py-2 px-4 rounded-lg flex items-center justify-center gap-2 mt-2 disabled:opacity-50" disabled>
             <i class="fas fa-print"></i> Gerar PDF do Repertório
         </button>
@@ -249,17 +247,6 @@
                 <a id="modal-musica-youtube" href="#" target="_blank" class="text-red-600 hover:text-red-800 text-2xl ml-auto"><i class="fab fa-youtube"></i></a>
             </div>
             <pre id="modal-musica-letra" class="text-lg"></pre>
-
-             <!-- Gemini Reflection Section -->
-            <div class="mt-6">
-                <button id="btn-gerar-reflexao" class="baroque-button bg-sky-700 hover:bg-sky-800 py-2 px-4 rounded-lg flex items-center justify-center gap-2">
-                    ✨ Gerar Reflexão Sobre a Música
-                </button>
-                <div id="reflexao-container" class="mt-4 hidden p-4 border-t-2 border-amber-600 baroque-card">
-                    <h3 class="text-xl font-bold baroque-title mb-2">Reflexão ✨</h3>
-                    <div id="reflexao-conteudo" class="text-base whitespace-pre-wrap"></div>
-                </div>
-            </div>
 
             <div id="modal-musica-anexos" class="mt-6">
                 <h3 class="text-xl font-bold baroque-title mb-2">Anexos</h3>
@@ -317,24 +304,6 @@
                      <button type="submit" class="baroque-button py-2 px-4 rounded">Salvar</button>
                  </div>
              </form>
-        </div>
-    </div>
-    
-    <!-- Modal para Sugestão de Repertório com IA -->
-    <div id="modal-sugestao-ia" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
-        <div class="modal-content w-11/12 md:w-2/3 lg:w-1/2 max-h-[90vh] rounded-lg shadow-2xl p-6 relative overflow-y-auto">
-             <button id="fechar-modal-sugestao-ia-btn" class="absolute top-4 right-4 text-2xl text-stone-500 hover:text-stone-800">&times;</button>
-             <h2 class="text-3xl font-bold baroque-title mb-4">✨ Sugestão de Repertório com IA</h2>
-             <div id="form-sugestao-ia">
-                <label for="input-ocasiao-ia" class="block text-lg mb-2">Descreva a ocasião da Missa ou celebração:</label>
-                <textarea id="input-ocasiao-ia" rows="3" class="w-full p-2 border border-amber-600 rounded bg-stone-100" placeholder="Ex: Missa do 3º Domingo do Advento, Casamento de Maria e José, Celebração Penitencial..."></textarea>
-                <button id="btn-executar-sugestao-ia" class="w-full baroque-button py-2 px-4 rounded-lg flex items-center justify-center gap-2 mt-4">
-                    <i class="fas fa-cogs"></i> Gerar Sugestão
-                </button>
-             </div>
-             <div id="resultado-sugestao-ia" class="mt-4">
-                <!-- Resultados da IA aqui -->
-             </div>
         </div>
     </div>
     
@@ -655,17 +624,6 @@
         
         document.getElementById('busca-musica').addEventListener('input', filtrarMusicas);
 
-        document.getElementById('btn-sugerir-repertorio').addEventListener('click', abrirModalSugestaoIA);
-        document.getElementById('fechar-modal-sugestao-ia-btn').addEventListener('click', fecharModalSugestaoIA);
-        document.getElementById('btn-executar-sugestao-ia').addEventListener('click', gerarSugestaoRepertorio);
-
-        document.getElementById('btn-gerar-reflexao').addEventListener('click', () => {
-             const musica = encontrarMusicaPorId(estado.musicaAtualId);
-             if (musica) {
-                gerarReflexao(musica.titulo, musica.letra);
-             }
-        });
-
           document.getElementById('json-file-input').addEventListener('change', importarJson);
           document.getElementById('btn-clear-dados').addEventListener('click', () => limparDadosLocais());
           document.getElementById('btn-exportar-json').addEventListener('click', exportarJson);
@@ -857,9 +815,6 @@
             youtubeLink.style.display = 'none';
         }
 
-        document.getElementById('reflexao-container').classList.add('hidden');
-        document.getElementById('reflexao-conteudo').innerHTML = '';
-
         document.getElementById('modal-musica').classList.remove('hidden');
         document.getElementById('modal-musica').classList.add('flex');
     }
@@ -909,13 +864,65 @@
         document.getElementById('modal-nova-musica').classList.remove('flex');
     }
 
+    function detectarCifras(html) {
+        const div = document.createElement('div');
+        div.innerHTML = html;
+
+        const isChordLine = (text) => {
+            // Regex para acordes "seguros" (que não são palavras comuns como A, E, Em)
+            // B, C, D, F, G (maíusculos) e qualquer acorde com modificadores (#, b, m, 7, etc)
+            const safeChordRegex = /\b([B-G](?:#|b)?(?:m|maj|min|dim|aug|sus|add)?(?:[0-9]{1,2})?(?:(?:\/)[A-G](?:#|b)?)?|[A-G](?:#|b)(?:m|maj|min|dim|aug|sus|add)?(?:[0-9]{1,2})?(?:(?:\/)[A-G](?:#|b)?)?|[A-G](?:m|maj|min|dim|aug|sus|add)(?:[0-9]{1,2})?(?:(?:\/)[A-G](?:#|b)?)?)\b/g;
+            return safeChordRegex.test(text);
+        };
+
+        const processNode = (node) => {
+            if (node.nodeType === 3) { // Text node
+                const text = node.nodeValue;
+                if (!text.trim()) return;
+
+                const chordRegex = /\b([A-G](?:#|b)?(?:m|maj|min|dim|aug|sus|add)?(?:[0-9]{1,2})?(?:(?:\/)[A-G](?:#|b)?)?)\b/g;
+                const hasSafeChords = isChordLine(text);
+                
+                const newText = text.replace(chordRegex, (match) => {
+                    const isAmbiguous = ['A', 'E', 'Em', 'a', 'e', 'em'].includes(match);
+                    
+                    if (!isAmbiguous) {
+                        return `<span class="cifra">${match}</span>`;
+                    }
+                    
+                    // Se é ambíguo (A, E, Em), só marca se tiver contexto de cifra
+                    if (hasSafeChords || text.trim() === match) {
+                         return `<span class="cifra">${match}</span>`;
+                    }
+                    
+                    return match;
+                });
+                
+                if (newText !== text) {
+                    const span = document.createElement('span');
+                    span.innerHTML = newText;
+                    node.parentNode.replaceChild(span, node);
+                }
+            } else if (node.nodeType === 1 && node.tagName !== 'SPAN' && !node.classList.contains('cifra')) {
+                 Array.from(node.childNodes).forEach(processNode);
+            }
+        };
+        
+        Array.from(div.childNodes).forEach(processNode);
+        return div.innerHTML;
+    }
+
     async function salvarMusica(event) {
         event.preventDefault();
         const id = document.getElementById('musica-id').value;
         const titulo = document.getElementById('musica-titulo').value;
         const tom = document.getElementById('musica-tom').value;
         const novoGrupo = document.getElementById('musica-grupo').value;
-        const letra = document.getElementById('musica-letra-editor').innerHTML;
+        
+        // Processa a letra para detectar cifras automaticamente
+        const letraRaw = document.getElementById('musica-letra-editor').innerHTML;
+        const letra = detectarCifras(letraRaw);
+        
         const youtube = document.getElementById('musica-youtube').value;
         const temposSelecionados = Array.from(document.querySelectorAll('input[name="temposLiturgicos"]:checked')).map(cb => cb.value);
 
@@ -1111,7 +1118,9 @@
             songPage.innerHTML = `
                 <h2>${index + 1}. ${musica.titulo}</h2>
                 <h3>Tom: ${musica.tom} | Grupo: ${musica.grupo}</h3>
-                <pre>${musica.letra.replace(/<span class="cifra">/g, '<strong>').replace(/<\/span>/g, '</strong>')}</pre>
+                <div class="print-columns">
+                    <pre>${musica.letra.replace(/<span class="cifra">/g, '<strong>').replace(/<\/span>/g, '</strong>')}</pre>
+                </div>
             `;
             fragment.appendChild(songPage);
         });
@@ -1275,164 +1284,6 @@
         });
     }
     
-    async function gerarReflexao(titulo, letraHtml) {
-        const container = document.getElementById('reflexao-container');
-        const conteudo = document.getElementById('reflexao-conteudo');
-        container.classList.remove('hidden');
-        conteudo.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando reflexão...';
-
-        const letraLimpa = letraHtml.replace(/<[^>]*>/g, '').replace(/\[.*?\]/g, '');
-        const prompt = `Aja como um teólogo católico. Escreva uma breve reflexão teológica sobre a letra da música "${titulo}". A letra é: "${letraLimpa}". Conecte a letra com passagens bíblicas ou temas da fé católica, se possível. A resposta deve ser em um único parágrafo conciso.`;
-
-        try {
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-            const payload = { contents: [{ parts: [{ text: prompt }] }] };
-
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const result = await response.json();
-            const text = result.candidates[0].content.parts[0].text;
-            conteudo.textContent = text;
-        } catch (error) {
-            console.error("Erro ao gerar reflexão:", error);
-            conteudo.textContent = "Não foi possível gerar a reflexão. Tente novamente mais tarde.";
-        }
-    }
-
-    function abrirModalSugestaoIA() {
-        document.getElementById('modal-sugestao-ia').classList.remove('hidden');
-        document.getElementById('modal-sugestao-ia').classList.add('flex');
-    }
-
-    function fecharModalSugestaoIA() {
-        document.getElementById('modal-sugestao-ia').classList.add('hidden');
-        document.getElementById('modal-sugestao-ia').classList.remove('flex');
-        document.getElementById('input-ocasiao-ia').value = '';
-        document.getElementById('resultado-sugestao-ia').innerHTML = '';
-    }
-
-    async function gerarSugestaoRepertorio() {
-        const ocasiao = document.getElementById('input-ocasiao-ia').value;
-        const resultadoContainer = document.getElementById('resultado-sugestao-ia');
-        if (!ocasiao) {
-            resultadoContainer.innerHTML = '<p class="text-red-500">Por favor, descreva a ocasião.</p>';
-            return;
-        }
-
-        if (GRUPOS.length === 0) {
-            resultadoContainer.innerHTML = '<p class="text-red-500">Carregue um repertório em JSON antes de solicitar sugestões.</p>';
-            return;
-        }
-
-        resultadoContainer.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analisando o repertório e gerando sugestões...';
-        
-        let todasAsMusicas = [];
-        for (const grupo in db.musicas) {
-            db.musicas[grupo].forEach(musica => {
-                const letraLimpa = musica.letra.replace(/<[^>]*>/g, '').substring(0, 100);
-                todasAsMusicas.push(`- Título: ${musica.titulo}, Grupo: ${grupo}, Tempos Litúrgicos: ${musica.temposLiturgicos.join(', ')}, Letra (início): ${letraLimpa}`);
-            });
-        }
-        
-        const dataAtual = new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-        const prompt = `Você é um assistente especialista em liturgia e música sacra católica. Sua tarefa é sugerir um repertório para uma celebração. A celebração é: "${ocasiao}". A data de hoje é ${dataAtual}. Suas sugestões devem ser teologicamente embasadas, tomando como referência a Bíblia (com uma perspectiva Mariana quando apropriado), o Catecismo da Igreja Católica e documentos oficiais do Vaticano sobre música sacra (como o Musicam Sacram). Respeite estritamente o tempo do ano litúrgico e as datas comemorativas correspondentes. A lista de músicas disponíveis é:\n${todasAsMusicas.join('\n')}\n\nBaseado na ocasião e na lista, sugira uma música para cada um dos seguintes momentos: Canto de Entrada, Ato Penitencial, Gloria, Salmo, Aclamacao ao Santo Evangelho, Ofertório, Santo, Comunhão, Ação de Graças, Canto Final. Responda APENAS com uma lista JSON no formato: [{"grupo": "Nome do Grupo", "titulo": "Título da Música"}, ...]. Se não encontrar uma música adequada para um momento, omita-o da lista.`;
-
-        try {
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-            const payload = { contents: [{ parts: [{ text: prompt }] }] };
-
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-            const result = await response.json();
-            const text = result.candidates[0].content.parts[0].text;
-            
-            const jsonText = text.substring(text.indexOf('['), text.lastIndexOf(']') + 1);
-            const sugestoes = JSON.parse(jsonText);
-            renderizarResultadoSugestao(sugestoes);
-
-        } catch (error) {
-            console.error("Erro ao gerar sugestão:", error);
-            resultadoContainer.innerHTML = '<p class="text-red-500">Não foi possível gerar a sugestão. Verifique a formatação do retorno da IA ou tente novamente.</p>';
-        }
-    }
-
-    function renderizarResultadoSugestao(sugestoes) {
-        const container = document.getElementById('resultado-sugestao-ia');
-        container.innerHTML = '<h3 class="text-xl font-bold baroque-title mb-2">Sugestões Encontradas:</h3>';
-        
-        if (sugestoes.length === 0) {
-            container.innerHTML += '<p>Nenhuma sugestão encontrada para esta ocasião.</p>';
-            return;
-        }
-
-        const ul = document.createElement('ul');
-        ul.className = 'space-y-2';
-        
-        let idsParaAdicionar = [];
-
-        sugestoes.forEach(sugestao => {
-            const musica = encontrarMusicaPorTitulo(sugestao.titulo);
-            if (musica) {
-                idsParaAdicionar.push(musica.id);
-                const li = document.createElement('li');
-                li.className = 'p-2 baroque-card rounded';
-                li.innerHTML = `<strong>${sugestao.grupo}:</strong> ${sugestao.titulo}`;
-                ul.appendChild(li);
-            }
-        });
-        
-        container.appendChild(ul);
-
-        if (idsParaAdicionar.length > 0) {
-            const btnAdicionar = document.createElement('button');
-            btnAdicionar.textContent = 'Adicionar Todas ao Repertório';
-            btnAdicionar.className = 'w-full baroque-button py-2 px-4 rounded-lg flex items-center justify-center gap-2 mt-4';
-            btnAdicionar.onclick = () => adicionarSugestoesAoRepertorio(idsParaAdicionar);
-            container.appendChild(btnAdicionar);
-        }
-    }
-
-    function encontrarMusicaPorTitulo(titulo) {
-        for (const grupo in db.musicas) {
-            const musica = db.musicas[grupo].find(m => m.titulo.toLowerCase() === titulo.toLowerCase());
-            if (musica) return musica;
-        }
-        return null;
-    }
-
-    async function adicionarSugestoesAoRepertorio(ids) {
-        let adicionadas = 0;
-        ids.forEach(id => {
-            if (!db.repertorio.includes(id)) {
-                db.repertorio.push(id);
-                adicionadas++;
-            }
-        });
-        
-        await saveDbToFirestore();
-        hasUnsavedChanges = true;
-        updateUnsavedChangesBanner();
-        renderizarRepertorio();
-        if(estado.grupoAtual) renderizarMusicasDoGrupo(estado.grupoAtual);
-        fecharModalSugestaoIA();
-        alert(`${adicionadas} músicas foram adicionadas ao repertório!`);
-    }
-
     try {
         initializeFirebase();
     } catch (e) {
