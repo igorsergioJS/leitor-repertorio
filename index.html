@@ -248,10 +248,7 @@
             </div>
             <pre id="modal-musica-letra" class="text-lg"></pre>
 
-            <div id="modal-musica-anexos" class="mt-6">
-                <h3 class="text-xl font-bold baroque-title mb-2">Anexos</h3>
-                <div id="anexos-display" class="flex flex-wrap gap-4 items-center"></div>
-            </div>
+
         </div>
     </div>
 
@@ -294,11 +291,7 @@
                      <label for="musica-youtube" class="block text-lg">Link do YouTube (opcional):</label>
                      <input type="url" id="musica-youtube" placeholder="https://www.youtube.com/watch?v=..." class="w-full p-2 border border-amber-600 rounded bg-stone-100">
                  </div>
-                 <div>
-                    <label for="musica-anexos-input" class="block text-lg">Anexar Imagens, PDFs ou Vídeos:</label>
-                    <input type="file" id="musica-anexos-input" multiple accept="image/*,application/pdf,video/*" class="w-full text-sm text-stone-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-amber-100 file:text-amber-800 hover:file:bg-amber-200">
-                    <div id="anexos-preview" class="mt-2 flex flex-wrap gap-2"></div>
-                </div>
+
                  <div class="flex justify-end gap-4">
                      <button type="button" id="cancelar-form-btn" class="baroque-button bg-stone-400 hover:bg-stone-500 py-2 px-4 rounded">Cancelar</button>
                      <button type="submit" class="baroque-button py-2 px-4 rounded">Salvar</button>
@@ -590,7 +583,7 @@
         document.getElementById('menu-toggle').addEventListener('click', () => {
             document.getElementById('sidebar').classList.toggle('-translate-x-full');
         });
-        document.getElementById('musica-anexos-input').addEventListener('change', handleFileUpload);
+
         document.getElementById('btn-nova-musica').addEventListener('click', () => abrirModalNovaMusica());
         document.getElementById('btn-gerar-pdf').addEventListener('click', gerarPDF);
         
@@ -604,13 +597,7 @@
         document.getElementById('btn-transpor-menos').addEventListener('click', () => transporMusica(-1));
         document.getElementById('btn-transpor-mais').addEventListener('click', () => transporMusica(1));
 
-        document.getElementById('anexos-preview').addEventListener('click', function(event) {
-            const removerBtn = event.target.closest('.remover-anexo-btn');
-            if (removerBtn) {
-                const index = removerBtn.dataset.index;
-                removerAnexo(parseInt(index));
-            }
-        });
+
 
         const appTitle = document.getElementById('app-title');
         const colorPickerContainer = document.getElementById('color-picker-container');
@@ -828,7 +815,6 @@
         const form = document.getElementById('form-nova-musica');
         form.reset();
         document.getElementById('musica-letra-editor').innerHTML = '';
-        document.getElementById('anexos-preview').innerHTML = '';
         estado.anexosEdicao = [];
         document.getElementById('musica-id').value = '';
 
@@ -848,7 +834,6 @@
                 });
                 
                 estado.anexosEdicao = musica.anexos || [];
-                renderAnexosPreview();
             }
         } else { // Modo de adição
             document.getElementById('modal-form-titulo').textContent = 'Adicionar Nova Música';
@@ -1102,6 +1087,7 @@
         // Índice com links
         let indexPage = document.createElement('div');
         indexPage.className = 'print-page';
+        indexPage.id = 'print-index';
         let indexUL = '<ul>';
         musicasRepertorio.forEach((musica, index) => {
             indexUL += `<li><a href="#musica-print-${musica.id}">${index + 1}. ${musica.titulo} (${musica.grupo})</a></li>`;
@@ -1116,7 +1102,10 @@
             songPage.className = 'print-page';
             songPage.id = `musica-print-${musica.id}`; // ID para o link do índice
             songPage.innerHTML = `
-                <h2>${index + 1}. ${musica.titulo}</h2>
+                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <h2>${index + 1}. ${musica.titulo}</h2>
+                    <a href="#print-index" style="font-size: 12pt; text-decoration: none; color: #4a2c2a;">&#8617; Voltar</a>
+                </div>
                 <h3>Tom: ${musica.tom} | Grupo: ${musica.grupo}</h3>
                 <div class="print-columns">
                     <pre>${musica.letra.replace(/<span class="cifra">/g, '<strong>').replace(/<\/span>/g, '</strong>')}</pre>
